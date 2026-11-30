@@ -94,6 +94,93 @@ def main() -> None:
                 lists = db.get_all_lists()
                 list_name = lists[0] if lists else "main"
             _run_list(list_name)
+        elif len(args) > 1 and args[1] == "rm":
+            if len(args) < 3:
+                print("Usage: td rm <task_id>")
+                sys.exit(1)
+            try:
+                task_id = int(args[2])
+                from . import db
+                db.delete_task(task_id)
+                print(f"✓ Task {task_id} deleted.")
+            except ValueError:
+                print("✗ Invalid task ID")
+                sys.exit(1)
+        elif len(args) > 1 and args[1] == "edit":
+            if len(args) < 4:
+                print("Usage: td edit <task_id> <new_text>")
+                sys.exit(1)
+            try:
+                task_id = int(args[2])
+                text = args[3]
+                from . import db
+                db.update_task_text(task_id, text)
+                print(f"✓ Task {task_id} updated.")
+            except ValueError:
+                print("✗ Invalid task ID")
+                sys.exit(1)
+        elif len(args) > 1 and args[1] == "star":
+            if len(args) < 3:
+                print("Usage: td star <task_id>")
+                sys.exit(1)
+            try:
+                task_id = int(args[2])
+                from . import db
+                if db.toggle_starred(task_id):
+                    print(f"✓ Task {task_id} starred.")
+                else:
+                    print(f"✗ Failed to star task {task_id} (or max starred reached).")
+            except ValueError:
+                print("✗ Invalid task ID")
+                sys.exit(1)
+        elif len(args) > 1 and args[1] == "note":
+            if len(args) < 3:
+                print("Usage: td note <task_id>")
+                sys.exit(1)
+            try:
+                task_id = int(args[2])
+                from . import db
+                note = db.get_note_by_task_id(task_id)
+                if note:
+                    print(note["content"])
+                else:
+                    print("✗ No note found for task.")
+            except ValueError:
+                print("✗ Invalid task ID")
+                sys.exit(1)
+        elif len(args) > 1 and args[1] == "append":
+            if len(args) < 4:
+                print("Usage: td append <task_id> <text>")
+                sys.exit(1)
+            try:
+                task_id = int(args[2])
+                text = args[3]
+                from . import db
+                note = db.get_note_by_task_id(task_id)
+                if note:
+                    db.update_note_content(note["id"], note["content"] + "\n" + text)
+                    print(f"✓ Appended to note {note['id']}.")
+                else:
+                    print("✗ No note found for task.")
+            except ValueError:
+                print("✗ Invalid task ID")
+                sys.exit(1)
+        elif len(args) > 1 and args[1] == "find":
+            if len(args) < 3:
+                print("Usage: td find <query>")
+                sys.exit(1)
+            query = args[2].lower()
+            from . import db
+            lists = db.get_all_lists()
+            found = False
+            for l in lists:
+                tasks = db.get_active_tasks(l)
+                for t in tasks:
+                    if query in t["text"].lower() or (t.get("note_title") and query in t["note_title"].lower()):
+                        print(f"[{l}] {t['id']}: {t['text']}")
+                        found = True
+            if not found:
+                print("No matches found.")
 
         elif len(args) > 1 and args[1] in ("export", "-export", "--export"):
             _run_export(args)
@@ -152,16 +239,21 @@ def _run_help() -> None:
     commands_table.add_column(style="green")
     commands_table.add_column()
     
-    commands_table.add_row("  (default)", "Launch interactive TUI todo app (defaults to 'main' list)")
-    commands_table.add_row("  add <text>", "Add a new task to active or specified list")
-    commands_table.add_row("  list", "Print active tasks sequentially between dividers")
-    commands_table.add_row("  notes <action>", "Add, list, show, update, or delete Markdown notes")
-    commands_table.add_row("  archive", "Open TUI directly in the completed archive screen")
-    commands_table.add_row("  export [file]", "Export database to JSON file or print to stdout")
-    commands_table.add_row("  import <file>", "Import and merge database records from a JSON file")
-    commands_table.add_row("  backup github [repo]", "Encrypt and upload a backup to a private GitHub repo")
-    commands_table.add_row("  restore github [repo]", "Download and restore an encrypted GitHub backup")
-    commands_table.add_row("  update", "Upgrade the `td` package to the latest version")
+    commands_table.add_row("  add <text>", "Add task to active list")
+    commands_table.add_row("  tick <id>", "Toggle task completion")
+    commands_table.add_row("  rm <id>", "Delete task")
+    commands_table.add_row("  edit <id> <text>", "Update task text")
+    commands_table.add_row("  star <id>", "Toggle task star/pin")
+    commands_table.add_row("  note <id>", "Display task note content")
+    commands_table.add_row("  append <id> <text>", "Append to task note")
+    commands_table.add_row("  find <query>", "Search all tasks/notes")
+    commands_table.add_row("  lists", "List all available lists")
+    commands_table.add_row("  tasks", "List tasks in active/default list")
+    commands_table.add_row("  notes <action>", "Manage Markdown notes")
+    commands_table.add_row("  archive", "Open TUI archive screen")
+    commands_table.add_row("  export/import", "Manage database files")
+    commands_table.add_row("  backup/restore", "GitHub backup operations")
+    commands_table.add_row("  update", "Upgrade td package")
     
     console.print(commands_table)
     console.print()

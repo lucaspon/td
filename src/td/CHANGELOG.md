@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.9] - 2026-11-30
+- Add `td rm <id>`, `td edit <id> <text>`, `td star <id>`.
+- Add `td note <id>` to display task note content.
+- Add `td append <id> <text>` to add to task notes.
+- Add `td find <query>` to search all lists.
+- Improve CLI help with comprehensive command documentation.
+
 ## [0.2.8] - 2026-11-30
 - Add `td tick <task_id>` CLI command to toggle task completion.
 - Add `td lists` and `td tasks` CLI commands.

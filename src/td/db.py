@@ -1057,6 +1057,20 @@ def get_note(note_id: int) -> dict | None:
         conn.close()
 
 
+def get_note_by_task_id(task_id: int) -> dict | None:
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT notes.id FROM notes WHERE task_id = ?",
+            (task_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return get_note(row["id"])
+    finally:
+        conn.close()
+
+
 def get_note_list_name(note_id: int) -> str | None:
     conn = _connect()
     try:
