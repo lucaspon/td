@@ -68,6 +68,33 @@ def main() -> None:
                 print("✗ Error: list name is required. Pass list name with -l <name> or --list <name>.")
                 sys.exit(1)
             _run_list(list_name)
+        elif len(args) > 1 and args[1] in ("tick", "-tick", "--tick"):
+            if len(args) < 3:
+                print("Usage: td tick <task_id>")
+                sys.exit(1)
+            try:
+                task_id = int(args[2])
+                from . import db
+                db.toggle_done(task_id)
+                print(f"✓ Task {task_id} toggled.")
+            except ValueError:
+                print("✗ Invalid task ID")
+                sys.exit(1)
+            except Exception as e:
+                print(f"✗ Failed to toggle task: {e}")
+                sys.exit(1)
+        elif len(args) > 1 and args[1] == "lists":
+            from . import db
+            lists = db.get_all_lists()
+            for name in lists:
+                print(name)
+        elif len(args) > 1 and args[1] == "tasks":
+            if not has_list:
+                from . import db
+                lists = db.get_all_lists()
+                list_name = lists[0] if lists else "main"
+            _run_list(list_name)
+
         elif len(args) > 1 and args[1] in ("export", "-export", "--export"):
             _run_export(args)
         elif len(args) > 1 and args[1] in ("import", "-import", "--import"):
@@ -83,6 +110,11 @@ def main() -> None:
                 db.create_list("main")
                 lists = ["main"]
             active_list = list_name if has_list else (lists[0] if lists else "main")
+            
+            if has_list and len(args) == 1:
+                _run_list(active_list)
+                return
+
             run_main(active_list, lock_list=has_list)
     except KeyboardInterrupt:
         sys.exit(0)

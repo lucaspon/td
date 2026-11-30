@@ -289,7 +289,7 @@ class LiveTuiResizeTests(unittest.TestCase):
                     "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src"),
                 })
                 process = subprocess.Popen(
-                    [sys.executable, "-m", "td", "--list", "main"],
+                    [sys.executable, "-m", "td"],
                     stdin=slave, stdout=slave, stderr=slave,
                     env=environment, start_new_session=True,
                 )

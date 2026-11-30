@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.8] - 2026-11-30
+- Add `td tick <task_id>` CLI command to toggle task completion.
+- Add `td lists` and `td tasks` CLI commands.
+- Make `td -l <listname>` list tasks and notes directly in the CLI.
+
 ## [0.2.7] - 2026-11-10
 - Raise default max tasks per list from 15 to 100, and the max tasks setting range to 3–100.
 
