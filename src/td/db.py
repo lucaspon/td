@@ -357,7 +357,7 @@ def enable_encryption(password: str) -> None:
 
         rows = conn.execute("SELECT id, text FROM tasks").fetchall()
         for row in rows:
-            enc_text = f.encrypt(row["text"].encode()).decode()
+            enc_text = f.encrypt(row["text"].encode()).decode() if row["text"] else ""
             conn.execute("UPDATE tasks SET text = ? WHERE id = ?", (enc_text, row["id"]))
 
         rows = conn.execute("SELECT id, title, content FROM notes").fetchall()
@@ -392,7 +392,7 @@ def disable_encryption(password: str) -> bool:
     try:
         rows = conn.execute("SELECT id, text FROM tasks").fetchall()
         for row in rows:
-            dec_text = f.decrypt(row["text"].encode()).decode()
+            dec_text = f.decrypt(row["text"].encode()).decode() if row["text"] else ""
             conn.execute("UPDATE tasks SET text = ? WHERE id = ?", (dec_text, row["id"]))
 
         rows = conn.execute("SELECT id, title, content FROM notes").fetchall()
@@ -989,6 +989,39 @@ def add_task(text: str, list_name: str = "main") -> dict | None:
         conn.close()
 
 
+def add_divider(list_name: str = "main") -> dict | None:
+    create_list(list_name)
+    conn = _connect()
+    try:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE status != 'archived' AND list_name = ?",
+            (list_name,),
+        ).fetchone()[0]
+        if count >= get_max_tasks(list_name):
+            return None
+        max_pos = conn.execute(
+            "SELECT COALESCE(MAX(position), -1) FROM tasks WHERE status != 'archived' AND list_name = ?",
+            (list_name,),
+        ).fetchone()[0]
+        now = _now_iso()
+        cursor = conn.execute(
+            "INSERT INTO tasks (text, status, position, created_at, starred, list_name) "
+            "VALUES ('', 'divider', ?, ?, 0, ?)",
+            (max_pos + 1, now, list_name),
+        )
+        conn.commit()
+        return {
+            "id": cursor.lastrowid,
+            "text": "",
+            "status": "divider",
+            "position": max_pos + 1,
+            "starred": 0,
+            "list_name": list_name,
+        }
+    finally:
+        conn.close()
+
+
 def add_note(title: str, list_name: str = "main") -> dict | None:
     """Create a task-backed note so it shares task ordering and lifecycle."""
     cleaned_title = title.strip()
@@ -1398,8 +1431,8 @@ def get_completed_count(list_name: str = "main") -> int:
 def toggle_starred(task_id: int) -> bool:
     conn = _connect()
     try:
-        row = conn.execute("SELECT starred, list_name FROM tasks WHERE id = ?", (task_id,)).fetchone()
-        if row is None:
+        row = conn.execute("SELECT starred, status, list_name FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        if row is None or row["status"] == "divider":
             return False
         list_name = row["list_name"]
         if row["starred"] == 0:

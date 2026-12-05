@@ -113,6 +113,7 @@ selection and unsaved edits. Help supports arrow-key and PageUp/PageDown scrolli
 | `e` / `Enter` | Edit selected task or open selected note |
 | `E` | Rename selected note |
 | `d` | Delete selected task |
+| `D` | Add a divider item |
 | `Space` | Toggle done / active |
 | `s` | Star task (pin to top, bold yellow) |
 | `S` | Cycle task sort: A-Z / Z-A / original order |

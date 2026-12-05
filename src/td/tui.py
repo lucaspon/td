@@ -313,7 +313,7 @@ def _ensure_list_unlocked(list_name: str) -> bool | None:
 
 
 def _normal_hint_text(lock_list: bool = False) -> str:
-    parts = ["f:filter", "a:task", "A:note", "e/Enter:edit", "E:rename note", "d:delete", "Space:done", "s:star", "S:sort", "c:clear"]
+    parts = ["f:filter", "a:task", "A:note", "e/Enter:edit", "E:rename note", "d:delete", "D:divider", "Space:done", "s:star", "S:sort", "c:clear"]
     if not lock_list:
         parts.append("l:view lists")
     parts.append("q:quit")
@@ -339,6 +339,7 @@ def _render_help_screen(lock_list: bool = False) -> None:
     console.print("  e / Enter   Edit selected task or note body")
     console.print("  E           Rename selected note")
     console.print("  d           Delete selected task")
+    console.print("  D           Add a divider item")
     console.print("  Space       Toggle task done/active")
     console.print("  s           Toggle star/priority (pin to top)")
     console.print("  S           Cycle sort: A-Z, Z-A, or original order")
@@ -685,6 +686,7 @@ def _render_main(
         for i, task in enumerate(tasks):
             is_hovered = i == hover
             is_done = task["status"] == "done"
+            is_divider = task["status"] == "divider"
             is_starred = task.get("starred", 0) == 1
             is_note = task.get("is_note", False)
 
@@ -692,6 +694,18 @@ def _render_main(
                 lines.append(Text(""))
 
             prefix = "▸ " if is_hovered else "  "
+            if is_divider:
+                line = Text(prefix)
+                line.append(
+                    Text(
+                        "─" * max(1, divider_width - 2),
+                        style="cyan bold" if is_hovered else "dim",
+                    )
+                )
+                lines.append(line)
+                prev_starred = False
+                continue
+
             marker = "★" if is_starred else ("✓" if is_done else "○")
 
             if mode == "edit" and i == hover:
@@ -1547,8 +1561,12 @@ def _run_main_loop(list_name: str = "main", lock_list: bool = False) -> None:
         if mode == "confirm" and confirm_action == "archive":
             confirm_msg = "Clear all done tasks?"
         elif mode == "confirm" and confirm_action == "delete":
-            task_text = next((t["text"] for t in tasks if t["id"] == confirm_task_id), "")
-            confirm_msg = f'Delete "{task_text}"?'
+            task = next((t for t in tasks if t["id"] == confirm_task_id), None)
+            if task and task["status"] == "divider":
+                confirm_msg = "Delete divider?"
+            else:
+                task_text = task["text"] if task else ""
+                confirm_msg = f'Delete "{task_text}"?'
         elif mode == "confirm" and confirm_action == "delete_list":
             confirm_msg = f'Delete list "{confirm_list_name}"? All tasks inside will be permanently lost!'
         elif mode == "confirm" and confirm_action == "archive_list":
@@ -1906,7 +1924,9 @@ def _run_main_loop(list_name: str = "main", lock_list: bool = False) -> None:
                         status_msg = f"max tasks reached ({limit})"
                 elif key in (term.KEY_ENTER, "e"):
                     if tasks:
-                        if tasks[hover].get("is_note"):
+                        if tasks[hover]["status"] == "divider":
+                            pass
+                        elif tasks[hover].get("is_note"):
                             _run_note_editor(tasks[hover]["note_id"])
                             term.clear_screen()
                         else:
@@ -1946,6 +1966,21 @@ def _run_main_loop(list_name: str = "main", lock_list: bool = False) -> None:
                         confirm_action = "delete"
                         confirm_task_id = tasks[hover]["id"]
                         mode = "confirm"
+                elif key == "D":
+                    limit = db.get_max_tasks(current_list)
+                    if len(all_tasks) < limit:
+                        new_divider = db.add_divider(current_list)
+                        if new_divider:
+                            tasks = _sort_tasks(
+                                _filter_notes(db.get_active_tasks(current_list), note_filter),
+                                sort_mode,
+                            )
+                            hover = next(
+                                (i for i, task in enumerate(tasks) if task["id"] == new_divider["id"]),
+                                max(0, len(tasks) - 1),
+                            )
+                    else:
+                        status_msg = f"max items reached ({limit})"
                 elif key == "c":
                     done_count = sum(1 for t in tasks if t["status"] == "done")
                     if done_count > 0:
@@ -1972,8 +2007,11 @@ def _run_main_loop(list_name: str = "main", lock_list: bool = False) -> None:
                     if tasks:
                         lines = []
                         for t in tasks:
-                            marker = "★" if t.get("starred", 0) == 1 else "○"
-                            lines.append(f"{marker} {t['text']}")
+                            if t["status"] == "divider":
+                                lines.append("────────")
+                            else:
+                                marker = "★" if t.get("starred", 0) == 1 else "○"
+                                lines.append(f"{marker} {t['text']}")
                         content = "\n".join(lines)
                         _copy_to_clipboard(content)
                 elif key == ",":

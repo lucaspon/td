@@ -176,6 +176,8 @@ def main() -> None:
             for l in lists:
                 tasks = db.get_active_tasks(l)
                 for t in tasks:
+                    if t["status"] == "divider":
+                        continue
                     if query in t["text"].lower() or (t.get("note_title") and query in t["note_title"].lower()):
                         print(f"[{l}] {t['id']}: {t['text']}")
                         found = True
@@ -499,6 +501,11 @@ def _run_list(list_name: str) -> None:
             
             if i > 1 and prev_starred and not is_starred:
                 console.print()
+
+            if task["status"] == "divider":
+                console.print(Text("  " + "─" * max(1, width - 2), style="dim"))
+                prev_starred = False
+                continue
                 
             if is_starred:
                 marker = "★"

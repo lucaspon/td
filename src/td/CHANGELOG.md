@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.2.10] - 2026-12-05
+- Add divider items on the list page with `D` (rendered without a checkbox, deletable with `d`, and reorderable like regular items).
+
 ## [0.2.9] - 2026-11-30
 - Add `td rm <id>`, `td edit <id> <text>`, `td star <id>`.
 - Add `td note <id>` to display task note content.
